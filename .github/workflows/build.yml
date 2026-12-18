@@ -21,31 +21,26 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
       - name: Extract project ZIP
         run: |
           ZIP=$(find . -maxdepth 1 -iname '*.zip' | head -n 1)
-          if [ -z "$ZIP" ]; then
-            echo "ZIP project tidak ditemukan"
-            exit 1
-          fi
+          test -n "$ZIP"
           mkdir extracted
           unzip -q "$ZIP" -d extracted
 
       - name: Build APK
         run: |
-          GRADLEW=$(find extracted -name gradlew -type f | head -n 1)
-          if [ -z "$GRADLEW" ]; then
-            echo "gradlew tidak ditemukan"
-            exit 1
-          fi
-          chmod +x "$GRADLEW"
-          cd "$(dirname "$GRADLEW")"
-          ./gradlew assembleDebug
-          APK=$(find . -path '*/build/outputs/apk/debug/*.apk' -type f | head -n 1)
-          if [ -z "$APK" ]; then
-            echo "APK tidak ditemukan"
-            exit 1
-          fi
+          SETTINGS=$(find extracted -name settings.gradle.kts -type f | head -n 1)
+          test -n "$SETTINGS"
+          cd "$(dirname "$SETTINGS")"
+          gradle assembleDebug
+          APK=$(find app/build/outputs/apk/debug -name '*.apk' -type f | head -n 1)
+          test -n "$APK"
           cp "$APK" "$GITHUB_WORKSPACE/AnimeLiveTranslate.apk"
 
       - name: Upload APK
